@@ -13,3 +13,17 @@ body {
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
   min-height: 100vh;
 }
+
+/* Off-screen container for HTML-to-PDF capture - must be in DOM for html2canvas */
+.pdf-source {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 210mm;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.pdf-invoice-wrapper {
+  width: 210mm;
+}

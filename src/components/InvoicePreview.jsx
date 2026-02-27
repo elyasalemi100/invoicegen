@@ -1,7 +1,4 @@
-import { useRef } from 'react'
-
-function InvoicePreview({ invoice, taxConfig }) {
-  const previewRef = useRef(null)
+function InvoicePreview({ invoice, taxConfig, forPdf = false }) {
   const primary = invoice.customization?.primaryColor || '#0f766e'
   const accent = invoice.customization?.accentColor || '#14b8a6'
   const font = invoice.customization?.fontFamily || 'DM Sans'
@@ -23,11 +20,11 @@ function InvoicePreview({ invoice, taxConfig }) {
   }
 
   return (
-    <div className="flex justify-center">
+    <div className={forPdf ? 'pdf-invoice-wrapper' : 'flex justify-center'}>
       <div
-        ref={previewRef}
-        className="bg-white shadow-xl rounded-lg overflow-hidden max-w-3xl w-full"
-        style={{ fontFamily: font }}
+        data-invoice-number={invoice.invoiceNumber}
+        className={`bg-white overflow-hidden w-full ${forPdf ? 'pdf-invoice' : 'shadow-xl rounded-lg max-w-3xl'}`}
+        style={{ fontFamily: font, ...(forPdf && { width: '210mm', minHeight: '297mm' }) }}
       >
         <div
           className="h-2"

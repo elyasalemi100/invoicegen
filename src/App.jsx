@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import InvoiceForm from './components/InvoiceForm'
 import InvoicePreview from './components/InvoicePreview'
 import { exportToPdf } from './utils/pdfExport'
@@ -51,6 +51,7 @@ const initialInvoice = {
 function App() {
   const [invoice, setInvoice] = useState(initialInvoice)
   const [activeTab, setActiveTab] = useState('edit')
+  const pdfSourceRef = useRef(null)
 
   const updateInvoice = useCallback((updates) => {
     setInvoice(prev => ({ ...prev, ...updates }))
@@ -90,9 +91,11 @@ function App() {
     }))
   }, [])
 
-  const handleExportPdf = useCallback(() => {
-    exportToPdf(invoice, TAX_OPTIONS)
-  }, [invoice])
+  const handleExportPdf = useCallback(async () => {
+    if (pdfSourceRef.current) {
+      await exportToPdf(pdfSourceRef.current)
+    }
+  }, [])
 
   const taxConfig = TAX_OPTIONS.find(t => t.id === invoice.taxOption) || TAX_OPTIONS[0]
 
@@ -130,6 +133,15 @@ function App() {
         </div>
       </header>
 
+      {/* Off-screen PDF source - same HTML as preview for identical output */}
+      <div
+        ref={pdfSourceRef}
+        className="pdf-source"
+        aria-hidden="true"
+      >
+        <InvoicePreview invoice={invoice} taxConfig={taxConfig} forPdf />
+      </div>
+
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'edit' ? (
           <InvoiceForm
@@ -141,7 +153,7 @@ function App() {
             removeLineItem={removeLineItem}
           />
         ) : (
-          <InvoicePreview invoice={invoice} taxConfig={taxConfig} />
+          <InvoicePreview invoice={invoice} taxConfig={taxConfig} forPdf />
         )}
       </main>
     </div>
