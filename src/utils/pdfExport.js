@@ -2,22 +2,16 @@ import { jsPDF } from 'jspdf'
 import html2canvas from 'html2canvas'
 
 /**
- * Exports the invoice by capturing the HTML preview and converting to PDF.
- * Preview and PDF are identical since they use the same source.
+ * Exports the invoice by capturing the visible preview HTML and converting to PDF.
+ * Preview and PDF are identical since we capture exactly what's on screen.
  */
-export async function exportToPdf(pdfSourceElement) {
-  if (!pdfSourceElement) {
+export async function exportToPdf(element) {
+  if (!element) {
     console.error('PDF source element not found')
     return
   }
 
-  // html2canvas needs element in viewport - temporarily move into view
-  const el = pdfSourceElement
-  const origStyle = el.getAttribute('style') || ''
-  el.style.cssText = 'position:fixed;left:0;top:0;width:210mm;z-index:9999;opacity:0.01;pointer-events:none'
-  await new Promise((r) => requestAnimationFrame(r))
-
-  const canvas = await html2canvas(el, {
+  const canvas = await html2canvas(element, {
     scale: 2,
     useCORS: true,
     logging: false,
@@ -25,8 +19,16 @@ export async function exportToPdf(pdfSourceElement) {
   })
 
   const imgData = canvas.toDataURL('image/png')
-  const imgWidth = 210 // A4 width in mm
-  const imgHeight = (canvas.height * imgWidth) / canvas.width
+  const pageWidth = 210 // A4 mm
+  const pageHeight = 297 // A4 mm
+  const imgAspect = canvas.height / canvas.width
+  let imgW = pageWidth
+  let imgH = imgW * imgAspect
+
+  if (imgH > pageHeight) {
+    imgH = pageHeight
+    imgW = imgH / imgAspect
+  }
 
   const doc = new jsPDF({
     format: 'a4',
@@ -34,23 +36,8 @@ export async function exportToPdf(pdfSourceElement) {
     hotfixes: ['px_scaling'],
   })
 
-  const pageHeight = doc.internal.pageSize.getHeight()
-  let heightLeft = imgHeight
-  let position = 0
-  const pageWidth = doc.internal.pageSize.getWidth()
+  doc.addImage(imgData, 'PNG', 0, 0, imgW, imgH)
 
-  doc.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight)
-  heightLeft -= pageHeight
-
-  while (heightLeft > 0) {
-    position = heightLeft - imgHeight
-    doc.addPage()
-    doc.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight)
-    heightLeft -= pageHeight
-  }
-
-  el.style.cssText = origStyle
-
-  const invoiceNumber = pdfSourceElement.querySelector('[data-invoice-number]')?.textContent || 'invoice'
+  const invoiceNumber = element.getAttribute('data-invoice-number') || 'invoice'
   doc.save(`invoice-${invoiceNumber}.pdf`)
 }

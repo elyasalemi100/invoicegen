@@ -22,6 +22,7 @@ function InvoicePreview({ invoice, taxConfig, forPdf = false }) {
   return (
     <div className={forPdf ? 'pdf-invoice-wrapper' : 'flex justify-center'}>
       <div
+        data-pdf-source
         data-invoice-number={invoice.invoiceNumber}
         className={`bg-white overflow-hidden w-full ${forPdf ? 'pdf-invoice' : 'shadow-xl rounded-lg max-w-3xl'}`}
         style={{ fontFamily: font, ...(forPdf && { width: '210mm', minHeight: '297mm' }) }}
